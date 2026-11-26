@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>小盘库 · 顾客端</title>
+<style>
+  :root{
+    --cyan:#06b6d4; --cyan2:#22d3ee; --cyan3:#67e8f9; --cyan-bg:rgba(6,182,212,.12);
+    --bg:#0b1016; --bg2:#0f1620; --panel:#131c27; --panel2:#1a2532;
+    --line:#22303e; --line2:#2e4152; --txt:#e6f1f5; --muted:#8ba3b2; --muted2:#5b7280;
+    --ok:#34d399; --warn:#fbbf24; --err:#fb7185;
+    --radius:14px; --shadow:0 18px 50px rgba(0,0,0,.45);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:radial-gradient(900px 460px at 12% -8%,rgba(6,182,212,.14) 0%,transparent 55%),
+               radial-gradient(800px 420px at 100% 0%,rgba(34,211,238,.08) 0%,transparent 50%),var(--bg);
+    color:var(--txt); min-height:100vh; -webkit-font-smoothing:antialiased;
+  }
+  button,input,textarea,select{font-family:inherit}
+  button{cursor:pointer}
+  .hidden{display:none !important}
+
+  .topbar{position:sticky;top:0;z-index:30;backdrop-filter:blur(14px);
+    background:rgba(11,16,22,.85);border-bottom:1px solid var(--line)}
+  .topbar-in{max-width:1120px;margin:0 auto;padding:13px 24px;display:flex;align-items:center;gap:14px}
+  .brand{display:flex;align-items:center;gap:10px}
+  .brand .logo{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;
+    background:linear-gradient(135deg,var(--cyan),#3b82f6);box-shadow:0 6px 20px rgba(6,182,212,.35);font-size:18px}
+  .brand h1{font-size:18px;font-weight:750}
+  .brand small{display:block;color:var(--muted);font-size:11px;margin-top:1px}
+  .spacer{flex:1}
+  .sb-btn{font-size:12px;padding:7px 12px;border-radius:8px;border:1px solid var(--line2);
+    background:var(--panel);color:var(--muted);white-space:nowrap}
+  .sb-btn:hover{border-color:var(--cyan);color:var(--cyan3)}
+
+  .hero{max-width:1120px;margin:0 auto;padding:40px 24px 16px;text-align:center}
+  .hero h2{font-size:30px;font-weight:800;letter-spacing:-.5px;margin-bottom:8px}
+  .hero h2 em{font-style:normal;background:linear-gradient(120deg,var(--cyan2),#818cf8);
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p{color:var(--muted);font-size:14px;margin-bottom:16px}
+  .pf-line{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+  .pf-line span{font-size:12px;padding:5px 12px;border-radius:8px;background:var(--panel);border:1px solid var(--line);color:var(--muted)}
+
+  .search-wrap{max-width:1120px;margin:0 auto;padding:0 24px;position:relative;z-index:20}
+  .searchbox{position:relative}
+  .searchbox .sicon{position:absolute;left:20px;top:50%;transform:translateY(-50%);font-size:19px;color:var(--cyan2)}
+  .searchinput{width:100%;background:var(--panel);border:1px solid var(--line2);border-radius:15px;
+    padding:17px 20px 17px 54px;font-size:16px;color:var(--txt);outline:none;transition:.2s;box-shadow:var(--shadow)}
+  .searchinput:focus{border-color:var(--cyan);box-shadow:0 0 0 4px rgba(6,182,212,.18),var(--shadow)}
+  .searchinput::placeholder{color:var(--muted2)}
+  .search-clear{position:absolute;right:16px;top:50%;transform:translateY(-50%);background:transparent;border:0;color:var(--muted);font-size:18px}
+  .dropdown{position:absolute;top:calc(100% + 8px);left:0;right:0;background:var(--panel);border:1px solid var(--line2);
+    border-radius:14px;box-shadow:var(--shadow);overflow:hidden;max-height:60vh;overflow-y:auto}
+  .dd-head{padding:10px 18px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--line)}
+  .dd-item{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--line);cursor:pointer}
+  .dd-item:last-child{border-bottom:0}
+  .dd-item:hover{background:var(--panel2)}
+  .dd-item .pf{font-size:11px;padding:3px 9px;border-radius:6px;background:var(--cyan-bg);color:var(--cyan2);white-space:nowrap}
+  .dd-item .tt{flex:1;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dd-item .tt mark{background:rgba(251,191,36,.22);color:var(--warn);border-radius:3px;padding:0 2px}
+
+  .filter-panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 15px;margin-bottom:16px}
+  .filter-row{display:flex;align-items:center;gap:12px;margin-bottom:9px;flex-wrap:wrap}
+  .filter-row:last-child{margin-bottom:0}
+  .filter-label{font-size:12px;color:var(--muted2);width:34px;flex-shrink:0}
+  .batch-bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--panel);
+    border:1px solid var(--line);border-radius:11px;padding:11px 15px;margin-bottom:14px}
+  .batch-check-all{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--muted);cursor:pointer}
+  .batch-count{font-size:12px;color:var(--cyan3)}
+  .batch-bar input[type=checkbox]{width:16px;height:16px;accent-color:var(--cyan);cursor:pointer}
+  .row-check{width:16px;height:16px;accent-color:var(--cyan);cursor:pointer;flex-shrink:0}
+  .main{max-width:1120px;margin:0 auto;padding:24px 24px 80px}
+  .toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;flex:1}
+  .chip{background:var(--panel);border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:8px 14px;font-size:13px}
+  .chip.on{background:var(--cyan);border-color:var(--cyan);color:#04222b;font-weight:700}
+  .btn{border:0;border-radius:10px;padding:11px 16px;font-size:13px;font-weight:650;transition:.18s;
+    display:inline-flex;align-items:center;justify-content:center;gap:7px}
+  .btn-pri{background:linear-gradient(135deg,var(--cyan),#3b82f6);color:#fff;box-shadow:0 6px 18px rgba(6,182,212,.3)}
+  .btn-ghost{background:var(--panel2);color:var(--txt);border:1px solid var(--line2)}
+  .btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+  .result-count{font-size:13px;color:var(--muted);margin-bottom:12px}
+  .result-count b{color:var(--cyan3)}
+  .result-list{display:flex;flex-direction:column;gap:9px}
+  .result-item{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:13px 15px;transition:.15s}
+  .result-item:hover{border-color:var(--cyan);background:var(--panel2)}
+  .result-item .ri-top{display:flex;align-items:center;gap:10px;margin-bottom:7px;flex-wrap:wrap}
+  .result-item .ri-name{font-size:14px;font-weight:650;flex:1;min-width:180px;word-break:break-word}
+  .result-item .ri-name mark{background:rgba(251,191,36,.22);color:var(--warn);border-radius:3px;padding:0 2px}
+  .result-item .ri-link{font-size:11px;color:var(--muted2);word-break:break-all;margin-bottom:9px}
+  .result-item .ri-bottom{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .result-item .ri-code{font-size:12px;color:var(--warn);background:rgba(251,191,36,.1);padding:4px 10px;border-radius:6px}
+  .result-item .ri-btns{margin-left:auto;display:flex;gap:7px}
+  .result-item .ri-btns .btn{padding:7px 12px;font-size:12px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
+  .card{background:linear-gradient(180deg,var(--panel),var(--bg2));border:1px solid var(--line);
+    border-radius:var(--radius);padding:17px;transition:.18s}
+  .card:hover{border-color:var(--line2);transform:translateY(-2px)}
+  .card-head{display:flex;align-items:flex-start;gap:10px;margin-bottom:11px}
+  .card-title{font-size:15px;font-weight:650;line-height:1.4;flex:1;word-break:break-word}
+  .card-title mark{background:rgba(251,191,36,.22);color:var(--warn);border-radius:3px;padding:0 2px}
+  .pf-badge{font-size:11px;padding:4px 9px;border-radius:7px;white-space:nowrap;font-weight:600}
+  .pf-quark{background:rgba(139,92,246,.16);color:#c4b5fd}
+  .pf-uc{background:rgba(251,146,60,.14);color:#fdba74}
+  .pf-xunlei{background:rgba(6,182,212,.14);color:var(--cyan3)}
+  .card-url{font-size:12px;color:var(--muted);background:var(--bg);border:1px solid var(--line);
+    border-radius:8px;padding:8px 10px;word-break:break-all;line-height:1.5;margin-bottom:11px}
+  .card-meta{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+  .tag{font-size:11px;padding:3px 8px;border-radius:6px;background:var(--panel2);color:var(--muted);border:1px solid var(--line)}
+  .code-tag{font-size:11px;padding:3px 8px;border-radius:6px;background:rgba(251,191,36,.1);color:var(--warn)}
+  .card-note{font-size:12px;color:var(--muted);line-height:1.5;margin-bottom:12px;border-left:2px solid var(--cyan);padding-left:9px}
+  .card-actions{display:flex;gap:7px;border-top:1px solid var(--line);padding-top:11px}
+  .card-actions .btn{flex:1}
+  .empty{text-align:center;padding:60px 20px;color:var(--muted)}
+  .empty .big{font-size:44px;margin-bottom:12px}
+  .empty h3{color:var(--txt);font-size:16px;margin-bottom:8px}
+
+  .mask{position:fixed;inset:0;background:rgba(0,0,0,.66);backdrop-filter:blur(4px);z-index:50;
+    display:flex;align-items:center;justify-content:center;padding:20px}
+  .modal{background:var(--panel);border:1px solid var(--line2);border-radius:18px;width:100%;max-width:560px;
+    box-shadow:var(--shadow);max-height:90vh;overflow-y:auto}
+  .modal-head{padding:22px 24px 0;display:flex;align-items:center;justify-content:space-between}
+  .modal-head h3{font-size:18px}
+  .x{background:transparent;border:0;color:var(--muted);font-size:22px}
+  .modal-body{padding:20px 24px}
+  .modal-foot{padding:0 24px 24px;display:flex;gap:10px;justify-content:flex-end}
+  .field{margin-bottom:15px}
+  .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:7px;font-weight:600}
+  .input{width:100%;background:var(--bg2);border:1px solid var(--line2);border-radius:11px;
+    padding:12px 13px;color:var(--txt);font-size:14px;outline:none}
+  .input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(6,182,212,.16)}
+  .input::placeholder{color:var(--muted2)}
+  select.input{appearance:none;cursor:pointer}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  textarea.input{resize:vertical;min-height:110px;line-height:1.6}
+  .tip{font-size:12px;color:var(--muted2);line-height:1.6;margin-top:6px}
+  .status-pill{font-size:11px;padding:3px 9px;border-radius:6px;white-space:nowrap}
+  .st-pending{background:rgba(251,191,36,.14);color:var(--warn)}
+  .st-approved{background:rgba(52,211,153,.14);color:var(--ok)}
+  .st-rejected{background:rgba(251,113,133,.14);color:var(--err)}
+  .my-sub{border:1px solid var(--line);border-radius:11px;padding:13px;margin-bottom:10px;background:var(--bg2)}
+  .my-sub .t{font-size:14px;font-weight:650;margin-bottom:5px;display:flex;justify-content:space-between;gap:10px;align-items:center}
+  .my-sub .u{font-size:12px;color:var(--cyan3);word-break:break-all}
+  .my-sub .d{font-size:11px;color:var(--muted2);margin-top:6px}
+
+  .toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(20px);
+    background:var(--panel2);border:1px solid var(--line2);color:var(--txt);padding:12px 22px;
+    border-radius:11px;font-size:14px;box-shadow:var(--shadow);opacity:0;transition:.25s;z-index:100;pointer-events:none}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .toast.ok{border-color:var(--ok)} .toast.err{border-color:var(--err)}
+  @media(max-width:760px){.hero h2{font-size:24px}.two{grid-template-columns:1fr}.grid{grid-template-columns:1fr}.brand small{display:none}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <div class="logo">🔍</div>
+      <div><h1>小盘库</h1><small>顾客端</small></div>
+    </div>
+    <div class="spacer"></div>
+    <button class="sb-btn" id="mySubsBtn">📋 我的投稿</button>
+    <button class="sb-btn" id="submitBtn">📤 投稿链接</button>
+  </div>
+</div>
+
+<div class="hero">
+  <h2>网盘资料，<em>一搜即达</em></h2>
+  <p>搜索或复制你需要的链接，也可以投稿你收藏的资源。</p>
+  <div class="pf-line"><span>🟣 夸克网盘</span><span>🟠 UC 网盘</span><span>🟢 迅雷网盘</span></div>
+</div>
+
+<div class="search-wrap">
+  <div class="searchbox">
+    <span class="sicon">🔍</span>
+    <input id="search" class="searchinput" type="text" autocomplete="off"
+           placeholder="输入文件名或关键词，即时搜索库内链接……" />
+    <button id="clearSearch" class="search-clear hidden">×</button>
+    <div id="dropdown" class="dropdown hidden"></div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="batch-bar" id="batchBar">
+    <label class="batch-check-all"><input type="checkbox" id="selectAll" /> 全选当前结果</label>
+    <span class="batch-count" id="batchCount">已选 0 条</span>
+    <button class="btn btn-pri" id="batchCopyBtn" disabled>📋 批量复制</button>
+  </div>
+  <div class="filter-panel">
+    <div class="filter-row"><span class="filter-label">网盘</span><div class="chips" id="chips"></div></div>
+    <div class="filter-row"><span class="filter-label">类型</span><div class="chips" id="typeChips"></div></div>
+    <div class="filter-row"><span class="filter-label">大小</span><div class="chips" id="sizeChips"></div></div>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="empty hidden" id="empty">
+    <div class="big">🗂️</div>
+    <h3>链接库还是空的</h3>
+    <p>欢迎投稿你收藏的夸克 / UC / 迅雷链接。</p>
+  </div>
+</div>
+
+<!-- submit modal -->
+<div id="submitMask" class="mask hidden">
+  <div class="modal">
+    <div class="modal-head"><h3>📤 投稿链接</h3><button class="x" data-close="submitMask">×</button></div>
+    <div class="modal-body">
+      <div class="field"><label>文件 / 资料名称（可不填）</label><input id="sTitle" class="input" placeholder="不填会先用链接ID占位，管理员审核时会补全" /></div>
+      <div class="field"><label>网盘链接 *</label><input id="sUrl" class="input" placeholder="https://pan.quark.cn/s/..." /></div>
+      <div class="two">
+        <div class="field"><label>网盘平台</label>
+          <select id="sPlatform" class="input">
+            <option value="">自动识别</option>
+            <option value="夸克网盘">夸克网盘</option>
+            <option value="UC网盘">UC 网盘</option>
+            <option value="迅雷网盘">迅雷网盘</option>
+          </select>
+        </div>
+        <div class="field"><label>提取码</label><input id="sCode" class="input" placeholder="若有提取码" /></div>
+      </div>
+      <div class="two">
+        <div class="field"><label>文件类型</label>
+          <select id="sType" class="input"><option value="">未指定</option></select>
+        </div>
+        <div class="field"><label>文件大小</label>
+          <select id="sSize" class="input"><option value="">未指定</option></select>
+        </div>
+      </div>
+      <div class="field"><label>分类</label><input id="sCategory" class="input" placeholder="如：影视 / 软件 / 学习资料" /></div>
+      <div class="field"><label>简介</label><textarea id="sNote" class="input" placeholder="这份资料是什么、包含哪些内容……"></textarea></div>
+      <div class="tip">投稿后由管理员审核，通过后会显示在链接库里。你可在「我的投稿」查看进度。</div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" data-close="submitMask">取消</button>
+      <button class="btn btn-pri" id="doSubmit">提交投稿</button>
+    </div>
+  </div>
+</div>
+
+<!-- my submissions modal -->
+<div id="mySubsMask" class="mask hidden">
+  <div class="modal">
+    <div class="modal-head"><h3>📋 我的投稿</h3><button class="x" data-close="mySubsMask">×</button></div>
+    <div class="modal-body"><div id="mySubsList"></div></div>
+    <div class="modal-foot"><button class="btn btn-ghost" data-close="mySubsMask">关闭</button></div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+/* ==================== 基础工具 ==================== */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function hl(text, kw){
+  const t = esc(text); if(!kw) return t;
+  const k = esc(kw).replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+  return t.replace(new RegExp(k,"gi"), m => `<mark>${m}</mark>`);
+}
+function toast(msg, type=""){
+  const el = $("toast"); el.textContent = msg; el.className = "toast show " + type;
+  clearTimeout(toast._t); toast._t = setTimeout(()=> el.className = "toast", 2600);
+}
+
+/* ==================== 顾客身份 ==================== */
+function getCustomerId(){
+  const K = "linkvault_customer_id";
+  let id = localStorage.getItem(K);
+  if(!id){ id = "c_" + Date.now().toString(36) + Math.random().toString(36).slice(2,8); localStorage.setItem(K, id); }
+  return id;
+}
+const CUSTOMER = getCustomerId();
+
+/* ==================== 平台识别 ==================== */
+const PF_RULES = [
+  [/quark\.cn|quark\.com/i,"夸克网盘"],
+  [/drive\.uc\.cn|cloud\.uc\.cn|uc\.cn/i,"UC网盘"],
+  [/xunlei\.com|xunlei\.cn/i,"迅雷网盘"]
+];
+const ALLOWED = ["夸克网盘","UC网盘","迅雷网盘"];
+const PF_CLASS = {"夸克网盘":"pf-quark","UC网盘":"pf-uc","迅雷网盘":"pf-xunlei"};
+function detectPlatform(url){ for(const [re,name] of PF_RULES){ if(re.test(url)) return name; } return ""; }
+function parseCode(text){
+  let m = String(text).match(/(?:提取码|密码|code|pwd)[^a-zA-Z0-9]{0,4}([a-zA-Z0-9]{4,6})/i);
+  if(m) return m[1];
+  m = String(text).match(/[?&]pwd=([a-zA-Z0-9]{4,6})/i); return m ? m[1] : "";
+}
+function parseSize(text){
+  if(!text) return "";
+  const m = String(text).match(/(\d+(?:\.\d+)?)\s*(TB|GB|MB|KB|G\b|M\b)/i);
+  if(!m) return "";
+  let n = parseFloat(m[1]);
+  const u = m[2].toUpperCase();
+  if(u.startsWith("T")) n *= 1024;
+  else if(u.startsWith("M")) n /= 1024;
+  else if(u.startsWith("K")) n /= 1024*1024;
+  if(n < 0.1) return "100M以下";
+  if(n < 1) return "100M-1G";
+  if(n < 5) return "1G-5G";
+  if(n < 20) return "5G-20G";
+  return "20G以上";
+}
+
+/* ==================== 状态 ==================== */
+let allLinks = [], filterPlatform = "全部", filterType = "全部", filterSize = "全部", keyword = "";
+let FILE_TYPES = ["文档资料","视频","音频","图片","软件","压缩包","其他"];
+let FILE_SIZES = ["100M以下","100M-1G","1G-5G","5G-20G","20G以上"];
+const selectedIds = new Set();
+
+/* ==================== API ==================== */
+async function api(path, opts){
+  const res = await fetch("/api" + path, {
+    headers: { "Content-Type": "application/json" },
+    ...opts
+  });
+  const body = await res.json().catch(()=>({}));
+  if(!res.ok) throw new Error(body.error || "请求失败");
+  return body;
+}
+
+async function loadOptions(){
+  try{
+    const r = await api("/options");
+    if(r.types?.length) FILE_TYPES = r.types;
+    if(r.sizes?.length) FILE_SIZES = r.sizes;
+    fillSelect($("sType"), FILE_TYPES); fillSelect($("sSize"), FILE_SIZES);
+  }catch(e){}
+}
+function fillSelect(sel, options){
+  if(!sel) return;
+  sel.innerHTML = `<option value="">未指定</option>` +
+    options.map(o=>`<option value="${esc(o)}">${esc(o)}</option>`).join("");
+}
+async function loadLinks(){
+  try{
+    const r = await api("/links");
+    allLinks = r.data || [];
+    renderAll();
+  }catch(e){ toast("加载失败：" + e.message, "err"); }
+}
+
+/* ==================== 渲染 ==================== */
+function renderChips(){
+  const ps = ["全部",...ALLOWED];
+  if(!ps.includes(filterPlatform)) filterPlatform = "全部";
+  $("chips").innerHTML = ps.map(p=>`<button class="chip ${p===filterPlatform?'on':''}" data-pf="${esc(p)}">${esc(p)}</button>`).join("");
+  $("chips").querySelectorAll(".chip").forEach(b=>b.addEventListener("click",()=>{ filterPlatform=b.dataset.pf; renderChips(); renderGrid(); }));
+
+  const ts = ["全部",...FILE_TYPES];
+  if(!ts.includes(filterType)) filterType = "全部";
+  $("typeChips").innerHTML = ts.map(t=>`<button class="chip ${t===filterType?'on':''}" data-t="${esc(t)}">${esc(t)}</button>`).join("");
+  $("typeChips").querySelectorAll(".chip").forEach(b=>b.addEventListener("click",()=>{ filterType=b.dataset.t; renderChips(); renderGrid(); }));
+
+  const ss = ["全部",...FILE_SIZES];
+  if(!ss.includes(filterSize)) filterSize = "全部";
+  $("sizeChips").innerHTML = ss.map(s=>`<button class="chip ${s===filterSize?'on':''}" data-s="${esc(s)}">${esc(s)}</button>`).join("");
+  $("sizeChips").querySelectorAll(".chip").forEach(b=>b.addEventListener("click",()=>{ filterSize=b.dataset.s; renderChips(); renderGrid(); }));
+}
+
+function filtered(){
+  const kw = keyword.trim().toLowerCase();
+  return allLinks.filter(l=>{
+    if(filterPlatform!=="全部" && l.platform!==filterPlatform) return false;
+    if(filterType!=="全部" && l.file_type!==filterType) return false;
+    if(filterSize!=="全部" && l.file_size!==filterSize) return false;
+    if(!kw) return true;
+    return [l.title,l.url,l.platform,l.category,l.tags,l.note,l.code,l.file_type,l.file_size]
+      .some(v=>String(v||"").toLowerCase().includes(kw));
+  });
+}
+
+function renderGrid(){
+  const list = filtered();
+  const searching = !!keyword.trim();
+  $("empty").classList.toggle("hidden", allLinks.length>0 || searching);
+  $("grid").classList.toggle("hidden", allLinks.length===0 && !searching);
+
+  if(searching){
+    $("grid").className = "result-list";
+    const countBar = `<div class="result-count">🔍 找到 <b>${list.length}</b> 条关于「${esc(keyword.trim())}」的结果</div>`;
+    $("grid").innerHTML = countBar + (list.length ? list.map(l=>`
+      <div class="result-item" data-id="${l.id}">
+        <div class="ri-top">
+          <input type="checkbox" class="row-check" data-id="${l.id}" ${selectedIds.has(l.id)?'checked':''} />
+          <span class="ri-name">${hl(l.title,keyword)}</span>
+          <span class="pf-badge ${PF_CLASS[l.platform]||''}">${esc(l.platform||"其他")}</span>
+        </div>
+        <div class="ri-link">${hl(l.url,keyword)}</div>
+        <div class="ri-bottom">
+          ${l.category?`<span class="tag">${esc(l.category)}</span>`:""}
+          ${l.code?`<span class="ri-code">提取码 ${esc(l.code)}</span>`:""}
+          <span class="ri-btns">
+            <button class="btn btn-pri act-copy" data-id="${l.id}">📋 ${l.code?'复制(含提取码)':'复制链接'}</button>
+            <button class="btn btn-ghost act-open" data-id="${l.id}">🔗 打开</button>
+          </span>
+        </div>
+      </div>`).join("") : `<div class="empty"><div class="big">🔍</div><h3>库内没有匹配</h3><p>换个关键词试试，或投稿你找到的资源。</p></div>`);
+  }else{
+    $("grid").className = "grid";
+    $("grid").innerHTML = list.map(l=>`
+      <div class="card">
+        <div class="card-head">
+          <input type="checkbox" class="row-check" data-id="${l.id}" ${selectedIds.has(l.id)?'checked':''} />
+          <div class="card-title">${hl(l.title,keyword)}</div>
+          <span class="pf-badge ${PF_CLASS[l.platform]||''}">${esc(l.platform||"其他")}</span></div>
+        <div class="card-url">${hl(l.url,keyword)}</div>
+        <div class="card-meta">
+          ${(l.tags||"").split(/[,，]/).map(t=>t.trim()).filter(Boolean).map(t=>`<span class="tag">#${esc(t)}</span>`).join("")}
+          ${l.code?`<span class="code-tag">提取码 ${esc(l.code)}</span>`:""}
+        </div>
+        ${l.note?`<div class="card-note">${hl(l.note,keyword)}</div>`:""}
+        <div class="card-actions">
+          <button class="btn btn-pri act-copy" data-id="${l.id}">📋 ${l.code?'复制(含提取码)':'复制链接'}</button>
+          <button class="btn btn-ghost act-open" data-id="${l.id}">🔗 打开</button>
+        </div>
+      </div>`).join("");
+  }
+
+  $("grid").querySelectorAll(".act-copy").forEach(b=>b.addEventListener("click",()=>{
+    const l=allLinks.find(x=>String(x.id)===b.dataset.id); if(l) copyLink(l);
+  }));
+  $("grid").querySelectorAll(".act-open").forEach(b=>b.addEventListener("click",()=>{
+    const l=allLinks.find(x=>String(x.id)===b.dataset.id); if(l) window.open(l.url,"_blank","noopener,noreferrer");
+  }));
+  $("grid").querySelectorAll(".row-check").forEach(c=>c.addEventListener("change",()=>{
+    const id=Number(c.dataset.id);
+    if(c.checked) selectedIds.add(id); else selectedIds.delete(id);
+    syncSelectAll();
+    updateBatchBar();
+  }));
+
+  syncSelectAll();
+  updateBatchBar();
+}
+
+function syncSelectAll(){
+  const ids = filtered().map(l=>l.id);
+  $("selectAll").checked = ids.length>0 && ids.every(id=>selectedIds.has(id));
+}
+function updateBatchBar(){
+  $("batchCount").textContent = `已选 ${selectedIds.size} 条`;
+  $("batchCopyBtn").disabled = selectedIds.size===0;
+}
+function renderAll(){ renderChips(); renderGrid(); renderDropdown(); }
+
+/* ==================== 复制 ==================== */
+function copyText(t){
+  if(navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).catch(()=>fb(t));
+  else fb(t);
+}
+function fb(t){
+  const a=document.createElement("textarea"); a.value=t;
+  document.body.appendChild(a); a.select(); document.execCommand("copy"); a.remove();
+}
+function copyLink(l){
+  if(!l) return;
+  const text = l.code ? `${l.url} 提取码:${l.code}` : l.url;
+  copyText(text);
+  toast(l.code ? "已复制链接和提取码" : "已复制链接", "ok");
+}
+
+$("selectAll").addEventListener("change", e=>{
+  const ids = filtered().map(l=>l.id);
+  if(e.target.checked) ids.forEach(id=>selectedIds.add(id));
+  else ids.forEach(id=>selectedIds.delete(id));
+  renderGrid();
+});
+
+$("batchCopyBtn").addEventListener("click", ()=>{
+  const picked = allLinks.filter(l=>selectedIds.has(l.id));
+  if(!picked.length){ toast("请先勾选链接","err"); return; }
+  const text = picked.map(l=> l.code ? `${l.url} 提取码:${l.code}` : l.url).join("\n");
+  copyText(text);
+  toast(`已复制 ${picked.length} 条链接`,"ok");
+});
+
+/* ==================== 搜索 ==================== */
+let _logTimer=null;
+$("search").addEventListener("input", e=>{
+  keyword=e.target.value;
+  $("clearSearch").classList.toggle("hidden",!keyword);
+  renderGrid(); renderDropdown();
+
+  clearTimeout(_logTimer);
+  const kw = keyword.trim();
+  if(kw) _logTimer = setTimeout(()=>{
+    api("/search-logs", { method:"POST", body: JSON.stringify({ keyword: kw, customer_id: CUSTOMER }) }).catch(()=>{});
+  }, 800);
+});
+$("clearSearch").addEventListener("click", ()=>{
+  $("search").value=""; keyword=""; $("clearSearch").classList.add("hidden"); renderAll();
+});
+$("search").addEventListener("keydown", e=>{
+  if(e.key==="Enter"){ e.preventDefault(); $("dropdown").classList.add("hidden"); $("search").blur(); }
+});
+document.addEventListener("click", e=>{ if(!e.target.closest(".searchbox")) $("dropdown").classList.add("hidden"); });
+
+function renderDropdown(){
+  const dd=$("dropdown"), kw=keyword.trim();
+  if(!kw){ dd.classList.add("hidden"); return; }
+  const hits=filtered().slice(0,8);
+  if(!hits.length){
+    dd.innerHTML=`<div class="dd-head">库内没有匹配，换个关键词试试</div>`;
+    dd.classList.remove("hidden"); return;
+  }
+  dd.innerHTML=`<div class="dd-head">库内找到 ${hits.length} 条 · 点击复制</div>` + hits.map(l=>`
+    <div class="dd-item" data-id="${l.id}"><span class="pf">${esc(l.platform||"其他")}</span>
+      <span class="tt">${hl(l.title,keyword)}</span></div>`).join("");
+  dd.classList.remove("hidden");
+  dd.querySelectorAll(".dd-item").forEach(it=>it.addEventListener("click",()=>{
+    const l=allLinks.find(x=>String(x.id)===it.dataset.id); if(!l) return;
+    copyLink(l); dd.classList.add("hidden");
+  }));
+}
+
+/* ==================== 投稿 ==================== */
+$("submitBtn").addEventListener("click", async ()=>{
+  await loadOptions();
+  ["sTitle","sUrl","sCode","sNote","sCategory"].forEach(id=>$(id).value="");
+  ["sPlatform","sType","sSize"].forEach(id=>$(id).value="");
+  $("submitMask").classList.remove("hidden");
+});
+
+$("sUrl").addEventListener("blur", ()=>{
+  const v = $("sUrl").value;
+  if(v && !$("sPlatform").value) $("sPlatform").value = detectPlatform(v);
+  if(v && !$("sCode").value) $("sCode").value = parseCode(v);
+  const sz = parseSize($("sTitle").value + " " + v + " " + $("sNote").value);
+  if(sz && !$("sSize").value){ $("sSize").value = sz; toast("已从粘贴内容识别大小："+sz,"ok"); }
+});
+
+$("doSubmit").addEventListener("click", async ()=>{
+  const url = $("sUrl").value.trim();
+  if(!url){ toast("链接为必填项","err"); return; }
+
+  const platform = $("sPlatform").value || detectPlatform(url);
+  if(!ALLOWED.includes(platform)){ toast("只收夸克、UC、迅雷三家","err"); return; }
+
+  const payload = {
+    customer_id: CUSTOMER,
+    title: $("sTitle").value.trim(),
+    url,
+    platform,
+    code: $("sCode").value.trim(),
+    file_type: $("sType").value,
+    file_size: $("sSize").value,
+    category: $("sCategory").value.trim(),
+    note: $("sNote").value.trim()
+  };
+
+  if(!payload.file_size){
+    const sz = parseSize(payload.title + " " + url + " " + payload.note);
+    if(sz) payload.file_size = sz;
+  }
+  if(!payload.file_size){ toast("请选择文件大小（若文案含大小会自动识别）","err"); return; }
+
+  const btn = $("doSubmit");
+  btn.disabled = true;
+  try{
+    await api("/submissions", { method:"POST", body: JSON.stringify(payload) });
+    toast("投稿成功，等待审核","ok");
+    $("submitMask").classList.add("hidden");
+  }catch(e){
+    toast("提交失败：" + e.message, "err");
+  }finally{
+    btn.disabled = false;
+  }
+});
+
+/* ==================== 我的投稿 ==================== */
+$("mySubsBtn").addEventListener("click", async ()=>{
+  $("mySubsMask").classList.remove("hidden");
+  $("mySubsList").innerHTML = `<div style="color:var(--muted);font-size:13px">加载中…</div>`;
+  try{
+    const r = await api("/submissions?customer_id=" + encodeURIComponent(CUSTOMER));
+    const rows = r.data || [];
+    $("mySubsList").innerHTML = rows.length ? rows.map(s=>{
+      const st = s.status==="approved" ? `<span class="status-pill st-approved">已通过</span>`
+               : s.status==="rejected" ? `<span class="status-pill st-rejected">已拒绝</span>`
+               : `<span class="status-pill st-pending">待审核</span>`;
+      const d = s.created_at ? new Date(s.created_at.replace(" ","T") + "Z").toLocaleString("zh-CN") : "";
+      return `<div class="my-sub"><div class="t"><span>${esc(s.title)}</span>${st}</div>
+        <div class="u">${esc(s.url)}</div>
+        ${s.note?`<div class="d">${esc(s.note)}</div>`:""}
+        ${s.status==="rejected" && s.reject_reason ? `<div class="d" style="color:var(--err)">拒绝原因：${esc(s.reject_reason)}</div>`:""}
+        <div class="d">${d}</div></div>`;
+    }).join("") : `<div style="color:var(--muted);font-size:13px;padding:10px">你还没有投稿。点右上角「投稿链接」提交吧。</div>`;
+  }catch(e){
+    $("mySubsList").innerHTML = `<div style="color:var(--err);font-size:13px">加载失败：${esc(e.message)}</div>`;
+  }
+});
+
+/* ==================== 弹窗关闭 ==================== */
+document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>$(b.dataset.close).classList.add("hidden")));
+document.querySelectorAll(".mask").forEach(m=>m.addEventListener("click",e=>{ if(e.target===m) m.classList.add("hidden"); }));
+document.addEventListener("keydown", e=>{
+  if(e.key==="Escape") document.querySelectorAll(".mask").forEach(m=>m.classList.add("hidden"));
+});
+
+loadOptions().then(loadLinks);
+</script>
+</body>
+</html>

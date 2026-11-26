@@ -1,0 +1,109 @@
+const path = require("node:path");
+const fs = require("node:fs");
+const { createClient } = require("@libsql/client");
+
+const DB_URL = process.env.TURSO_DATABASE_URL || `file:${path.join(__dirname, "app.db")}`;
+const DB_TOKEN = process.env.TURSO_AUTH_TOKEN || undefined;
+
+if (DB_URL.startsWith("file:")) {
+  const dir = path.dirname(DB_URL.slice(5));
+  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+}
+
+const client = createClient({ url: DB_URL, authToken: DB_TOKEN });
+
+/** 统一把 libsql 的 bigint 主键转成 number，前端与 JSON 才能正常处理 */
+const num = (v) => (typeof v === "bigint" ? Number(v) : v);
+
+const SCHEMA = `
+  CREATE TABLE IF NOT EXISTS netdisk_links (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    title       TEXT    NOT NULL,
+    url         TEXT    NOT NULL,
+    platform    TEXT    NOT NULL,
+    code        TEXT    DEFAULT '',
+    file_type   TEXT    DEFAULT '',
+    file_size   TEXT    DEFAULT '',
+    category    TEXT    DEFAULT '',
+    tags        TEXT    DEFAULT '',
+    note        TEXT    DEFAULT '',
+    views       INTEGER DEFAULT 0,
+    created_at  TEXT    NOT NULL DEFAULT (datetime('now')),
+    updated_at  TEXT    NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE TABLE IF NOT EXISTS submissions (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    title         TEXT    NOT NULL,
+    url           TEXT    NOT NULL,
+    platform      TEXT    NOT NULL,
+    code          TEXT    DEFAULT '',
+    file_type     TEXT    DEFAULT '',
+    file_size     TEXT    DEFAULT '',
+    category      TEXT    DEFAULT '',
+    tags          TEXT    DEFAULT '',
+    note          TEXT    DEFAULT '',
+    status        TEXT    NOT NULL DEFAULT 'pending',
+    reject_reason TEXT    DEFAULT '',
+    customer_id   TEXT    NOT NULL,
+    created_at    TEXT    NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE TABLE IF NOT EXISTS search_logs (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    keyword     TEXT    NOT NULL,
+    customer_id TEXT    DEFAULT '',
+    created_at  TEXT    NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE TABLE IF NOT EXISTS filter_options (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    kind       TEXT    NOT NULL,
+    label      TEXT    NOT NULL,
+    sort_order INTEGER NOT NULL DEFAULT 0
+  );
+
+  CREATE TABLE IF NOT EXISTS admins (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    username      TEXT    NOT NULL UNIQUE,
+    password_hash TEXT    NOT NULL,
+    created_at    TEXT    NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_links_platform ON netdisk_links(platform);
+  CREATE INDEX IF NOT EXISTS idx_links_created  ON netdisk_links(created_at);
+  CREATE INDEX IF NOT EXISTS idx_sub_status     ON submissions(status);
+  CREATE INDEX IF NOT EXISTS idx_sub_customer   ON submissions(customer_id);
+  CREATE INDEX IF NOT EXISTS idx_log_keyword    ON search_logs(keyword);
+`;
+
+async function initSchema() {
+  await client.executeMultiple(SCHEMA);
+}
+
+/* ---- 查询辅助：让路由层写法保持简洁 ---- */
+async function all(sql, ...args) {
+  const rs = await client.execute({ sql, args });
+  return rs.rows;
+}
+
+async function get(sql, ...args) {
+  const rs = await client.execute({ sql, args });
+  return rs.rows[0] || null;
+}
+
+async function run(sql, ...args) {
+  const rs = await client.execute({ sql, args });
+  return { changes: num(rs.rowsAffected), lastInsertRowid: num(rs.lastInsertRowid) };
+}
+
+/** 原子事务：任一语句失败则整体回滚 */
+async function batch(stmts) {
+  const rs = await client.batch(
+    stmts.map((s) => ({ sql: s.sql, args: s.args || [] })),
+    "write"
+  );
+  return rs.map((r) => ({ changes: num(r.rowsAffected), lastInsertRowid: num(r.lastInsertRowid) }));
+}
+
+module.exports = { client, initSchema, all, get, run, batch, DB_URL };
