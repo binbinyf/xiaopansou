@@ -5,7 +5,7 @@
 const path = require("node:path");
 const express = require("express");
 const app = require("./app");
-const { initSchema } = require("./db");
+const { ready, DB_URL } = require("./db");
 
 const PORT = process.env.PORT || 3300;
 
@@ -13,9 +13,10 @@ app.use(express.static(path.join(__dirname, "public"), { extensions: ["html"] })
 
 (async () => {
   try {
-    await initSchema();
+    await ready();
+    console.log(`[db] 就绪 · ${DB_URL.startsWith("file:") ? "本地文件" : "Turso 远程"}`);
   } catch (e) {
-    console.error("[db] 建表失败：", e.message);
+    console.error("[db] 初始化失败：", e.message);
     process.exit(1);
   }
 
