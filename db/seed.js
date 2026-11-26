@@ -1,5 +1,5 @@
 const crypto = require("node:crypto");
-const { initSchema, all, get, run, batch, DB_URL } = require("./index");
+const { initSchema, get, run, batch, hashPassword, DB_URL } = require("./index");
 
 const FILE_TYPES = ["文档资料", "视频", "音频", "图片", "软件", "压缩包", "其他"];
 const FILE_SIZES = ["100M以下", "100M-1G", "1G-5G", "5G-20G", "20G以上"];
@@ -26,10 +26,6 @@ const SAMPLE_LINKS = [
   ["高中物理全套网课（人教版）", "https://drive.uc.cn/s/a4b5c6d7e8f9", "UC网盘", "", "视频", "20G以上", "学习资料", "高中,物理,网课", "必修+选修全覆盖，含课后习题讲解。"],
   ["Windows 常用软件安装包合集", "https://pan.xunlei.com/s/b5c6d7e8f9a4", "迅雷网盘", "", "软件", "100M-1G", "软件工具", "Windows,软件,工具", "Office、解压、播放器等 50 款常用工具。"]
 ];
-
-function hashPassword(password, salt = crypto.randomBytes(16).toString("hex")) {
-  return `${salt}:${crypto.scryptSync(password, salt, 64).toString("hex")}`;
-}
 
 async function seed({ force = false } = {}) {
   await initSchema();
